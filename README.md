@@ -8,6 +8,33 @@ travel times between stops.
 City name ─► Nominatim (geocode) ─► Overpass API ─► SQLite (cached per city) ─► filter by interests ─► Claude ─► validator ─► Streamlit UI
 ```
 
+**Documentation (PL):** [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) — architecture,
+validator, evaluation method and results ·
+[docs/wyniki_ewaluacji.md](docs/wyniki_ewaluacji.md) — full per-query results.
+
+## Evaluation results
+
+20 test queries for Katowice (`tests/queries.py`: zero / impossible budgets, 2-hour
+windows, Monday museum closures, families, nightlife…), each run through the full
+pipeline and checked by the validator:
+
+| Metric | Result |
+|---|---|
+| Queries that produced a plan | 20/20 (100%) |
+| Plans passing **all** checks | 19/20 (95%) |
+| Within budget | 19/20 (95%) |
+| Every stop open at arrival | 19/20 (95%) |
+| Enough travel time between stops | 20/20 (100%) |
+| No invented places (0 of 118 stops) | 20/20 (100%) |
+
+The one failing plan (q11, a Monday-closures trap) went 5 PLN over budget and included
+a café closed at that hour; the validator flagged both. Reproduce with:
+
+```bash
+python -m tests.evaluate   # 20 API calls, writes tests/results.json
+python -m tests.report     # writes docs/wyniki_ewaluacji.md
+```
+
 ## Requirements
 
 - Python 3.10+ (3.12 recommended). macOS's built-in Python 3.9 uses an outdated
@@ -71,7 +98,8 @@ Stop the server with `Ctrl+C`.
 |---|---|
 | `python main.py` | Terminal version of the planner (single day, interactive prompts) |
 | `python -m data.seed [CITY]` | Download / refresh a city's places from OpenStreetMap |
-| `python tests/evaluate.py` | Run the 20 test queries and score the plans (calls the API 20×) |
+| `python -m tests.evaluate` | Run the 20 test queries and score the plans (calls the API 20×) |
+| `python -m tests.report` | Turn `tests/results.json` into `docs/wyniki_ewaluacji.md` |
 
 ## Teaching the AI how to plan
 
@@ -101,7 +129,8 @@ data/                   City search + cache, Overpass fetcher, weather, SQLite, 
 planner/                Candidate filtering, prompts, Claude call, trip pipeline, swaps
 planner/instructions/   Editable planning guidance for the AI (Markdown)
 validator/              Budget / opening hours / travel-time checks
-tests/                  Test queries and evaluation harness
+tests/                  Test queries, evaluation harness, Markdown report
+docs/                   Project documentation (PL) and evaluation results
 ```
 
 ## Notes & limitations
